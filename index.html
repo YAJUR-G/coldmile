@@ -2,386 +2,628 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ColdMile — Winter EV Range Planner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class' };
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      transition: background 0.25s ease, color 0.25s ease;
+    :root {
+      --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: #e0f2fe;
+      --accent-text: #0369a1;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+      --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
-    html.dark body {
-      background: radial-gradient(circle at top left, #102a43 0%, #0b1622 45%, #071018 100%);
-      color: #f1f5f9;
+
+    html.dark {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-subtle: #18202c;
+      --border: #222c3a;
+      --border-strong: #2e3b4e;
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --accent-text: #38bdf8;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25);
+      --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
     }
-    html:not(.dark) body {
-      background: linear-gradient(180deg, #e0f2fe 0%, #eff8ff 45%, #f0f9f8 100%);
-      color: #0c2438;
+
+    * {
+      -webkit-tap-highlight-color: transparent;
     }
-    .glass-card {
-      backdrop-filter: blur(12px);
-      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 180ms ease-out, color 180ms ease-out;
     }
-    html.dark .glass-card {
-      background: rgba(18, 32, 47, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
     }
-    html:not(.dark) .glass-card {
-      background: rgba(255, 255, 255, 0.90);
-      border: 1px solid #c5dff0;
-      box-shadow: 0 8px 28px rgba(12, 36, 56, 0.07);
+
+    .surface-card.tone-sky { border-color: rgba(14, 165, 233, 0.5); }
+    .surface-card.tone-amber { border-color: rgba(245, 158, 11, 0.45); }
+    .surface-card.tone-emerald { border-color: rgba(16, 185, 129, 0.45); }
+    .surface-card.tone-rose { border-color: rgba(244, 63, 94, 0.5); }
+
+    .surface-subtle {
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
     }
-    .pixel-layer {
-      position: fixed;
-      inset: 0;
+
+    .popover-surface {
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-popover);
+    }
+
+    .control-input {
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.4;
+      min-height: 44px;
+      transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+    }
+
+    .control-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .control-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .control-input.is-invalid {
+      border-color: #e11d48;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14);
+    }
+
+    /* Native-feeling range slider */
+    input[type="range"].cm-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].cm-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 3px solid var(--surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      transition: transform 140ms ease-out;
+    }
+
+    input[type="range"].cm-range:active::-webkit-slider-thumb {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].cm-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 3px solid var(--surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      transition: transform 140ms ease-out;
+    }
+
+    /* Bottom sheet / modal animation */
+    #evSheetBackdrop {
+      opacity: 0;
       pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
+      transition: opacity 220ms var(--ease-sheet);
     }
-    .pixel-art {
-      shape-rendering: crispEdges;
-      position: absolute;
-      opacity: 0.16;
-      filter: drop-shadow(0 4px 10px rgba(14, 165, 233, 0.12));
+
+    #evSheetBackdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
     }
-    html:not(.dark) .pixel-art {
-      opacity: 0.20;
+
+    #evSheetPanel {
+      transform: translateY(100%);
+      transition: transform 300ms var(--ease-sheet), opacity 220ms var(--ease-sheet);
+    }
+
+    #evSheetBackdrop.is-open #evSheetPanel {
+      transform: translateY(0);
+    }
+
+    @media (min-width: 768px) {
+      #evSheetPanel {
+        transform: translateY(10px) scale(0.97);
+        opacity: 0;
+      }
+
+      #evSheetBackdrop.is-open #evSheetPanel {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Subtle enter transition for results */
+    .reveal-enter {
+      animation: revealUp 260ms var(--ease-out-quint) both;
+    }
+
+    @keyframes revealUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Remove number input spinners on mobile/desktop */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .safe-pb {
+      padding-bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem));
+    }
+
+    .sheet-safe-pb {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 700ms linear infinite;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
-<body class="min-h-screen p-4 md:p-8 relative">
+<body class="min-h-screen safe-pb">
+  <div class="max-w-2xl mx-auto px-4 pt-3 md:pt-8 space-y-4 md:space-y-5">
 
-  <!-- Crisp Pixel Art EV Background (outer margins on wide screens) -->
-  <div class="pixel-layer hidden xl:block" aria-hidden="true">
+    <!-- 1. Compact Single-Row Header -->
+    <header class="flex items-center justify-between gap-2 min-h-[44px]">
+      <a href="#" onclick="event.preventDefault()" class="flex items-center gap-2 shrink-0 whitespace-nowrap select-none">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center border border-[var(--border)] bg-[var(--surface)]" aria-hidden="true">
+          <svg class="w-4 h-4 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+          </svg>
+        </span>
+        <span class="text-[17px] font-extrabold tracking-tight leading-none">
+          COLD<span class="text-sky-600 dark:text-sky-400">MILE</span>
+        </span>
+      </a>
 
-    <!-- Detailed Pixel EV Sedan (top-left margin) -->
-    <svg class="pixel-art w-36 top-20 left-4" viewBox="0 0 36 16" fill="none">
-      <!-- Body roof & pillars -->
-      <rect x="9" y="2" width="16" height="2" fill="#0284c7"/>
-      <rect x="7" y="4" width="20" height="3" fill="#0ea5e9"/>
-      <!-- Windows -->
-      <rect x="10" y="4" width="6" height="3" fill="#bae6fd"/>
-      <rect x="17" y="4" width="7" height="3" fill="#bae6fd"/>
-      <!-- Main chassis -->
-      <rect x="2" y="7" width="32" height="5" fill="#0d9488"/>
-      <rect x="2" y="7" width="32" height="1" fill="#38bdf8"/>
-      <rect x="1" y="9" width="2" height="3" fill="#334155"/>
-      <rect x="33" y="9" width="2" height="3" fill="#334155"/>
-      <!-- Headlight & Taillight -->
-      <rect x="31" y="8" width="3" height="2" fill="#fef08a"/>
-      <rect x="2" y="8" width="2" height="2" fill="#f43f5e"/>
-      <!-- Wheels -->
-      <rect x="6" y="10" width="6" height="5" fill="#0f172a"/>
-      <rect x="8" y="12" width="2" height="2" fill="#94a3b8"/>
-      <rect x="24" y="10" width="6" height="5" fill="#0f172a"/>
-      <rect x="26" y="12" width="2" height="2" fill="#94a3b8"/>
-    </svg>
-
-    <!-- Detailed Pixel EV Motorcycle (mid-right margin) -->
-    <svg class="pixel-art w-36 top-1/2 -translate-y-1/2 right-4" viewBox="0 0 32 18" fill="none">
-      <!-- Handlebars & Headlight -->
-      <rect x="20" y="2" width="3" height="1" fill="#334155"/>
-      <rect x="21" y="3" width="2" height="4" fill="#0284c7"/>
-      <rect x="24" y="5" width="3" height="2" fill="#fef08a"/>
-      <!-- Fairing & Tank -->
-      <rect x="13" y="5" width="9" height="4" fill="#0ea5e9"/>
-      <rect x="16" y="6" width="4" height="1" fill="#bae6fd"/>
-      <!-- Seat & Tail -->
-      <rect x="6" y="6" width="8" height="2" fill="#1e293b"/>
-      <rect x="3" y="5" width="4" height="2" fill="#0d9488"/>
-      <rect x="2" y="5" width="1" height="2" fill="#f43f5e"/>
-      <!-- Battery Pack Frame -->
-      <rect x="10" y="8" width="11" height="4" fill="#0f766e"/>
-      <rect x="12" y="9" width="2" height="2" fill="#38bdf8"/>
-      <rect x="15" y="9" width="2" height="2" fill="#38bdf8"/>
-      <!-- Wheels -->
-      <rect x="3" y="10" width="6" height="6" fill="#0f172a"/>
-      <rect x="5" y="12" width="2" height="2" fill="#94a3b8"/>
-      <rect x="22" y="10" width="6" height="6" fill="#0f172a"/>
-      <rect x="24" y="12" width="2" height="2" fill="#94a3b8"/>
-    </svg>
-
-    <!-- Detailed Pixel EV Scooter (bottom-left margin) -->
-    <svg class="pixel-art w-32 bottom-14 left-6" viewBox="0 0 28 18" fill="none">
-      <!-- Handlebar & Stem -->
-      <rect x="17" y="2" width="4" height="2" fill="#1e293b"/>
-      <rect x="19" y="4" width="2" height="6" fill="#0284c7"/>
-      <rect x="21" y="5" width="2" height="2" fill="#fef08a"/>
-      <!-- Front apron -->
-      <rect x="17" y="6" width="5" height="6" fill="#0ea5e9"/>
-      <!-- Seat & Rear body -->
-      <rect x="4" y="8" width="9" height="2" fill="#1e293b"/>
-      <rect x="3" y="10" width="10" height="3" fill="#0d9488"/>
-      <rect x="2" y="10" width="1" height="2" fill="#f43f5e"/>
-      <!-- Floorboard -->
-      <rect x="12" y="11" width="7" height="2" fill="#334155"/>
-      <!-- Wheels -->
-      <rect x="4" y="12" width="5" height="5" fill="#0f172a"/>
-      <rect x="6" y="14" width="1" height="1" fill="#94a3b8"/>
-      <rect x="18" y="12" width="5" height="5" fill="#0f172a"/>
-      <rect x="20" y="14" width="1" height="1" fill="#94a3b8"/>
-    </svg>
-
-    <!-- Crisp Pixel Snowflake (top-right margin) -->
-    <svg class="pixel-art w-14 top-16 right-14" viewBox="0 0 11 11" fill="#38bdf8">
-      <rect x="5" y="0" width="1" height="11"/>
-      <rect x="0" y="5" width="11" height="1"/>
-      <rect x="2" y="2" width="1" height="1"/>
-      <rect x="8" y="2" width="1" height="1"/>
-      <rect x="2" y="8" width="1" height="1"/>
-      <rect x="8" y="8" width="1" height="1"/>
-      <rect x="3" y="3" width="1" height="1"/>
-      <rect x="7" y="3" width="1" height="1"/>
-      <rect x="3" y="7" width="1" height="1"/>
-      <rect x="7" y="7" width="1" height="1"/>
-    </svg>
-
-    <!-- Small Pixel EV Car (bottom-right margin) -->
-    <svg class="pixel-art w-36 bottom-12 right-4" viewBox="0 0 36 16" fill="none">
-      <rect x="9" y="2" width="16" height="2" fill="#0d9488"/>
-      <rect x="7" y="4" width="20" height="3" fill="#14b8a6"/>
-      <rect x="10" y="4" width="6" height="3" fill="#ccfbf1"/>
-      <rect x="17" y="4" width="7" height="3" fill="#ccfbf1"/>
-      <rect x="2" y="7" width="32" height="5" fill="#0284c7"/>
-      <rect x="2" y="7" width="32" height="1" fill="#7dd3fc"/>
-      <rect x="31" y="8" width="3" height="2" fill="#fef08a"/>
-      <rect x="2" y="8" width="2" height="2" fill="#f43f5e"/>
-      <rect x="6" y="10" width="6" height="5" fill="#0f172a"/>
-      <rect x="8" y="12" width="2" height="2" fill="#94a3b8"/>
-      <rect x="24" y="10" width="6" height="5" fill="#0f172a"/>
-      <rect x="26" y="12" width="2" height="2" fill="#94a3b8"/>
-    </svg>
-  </div>
-
-  <div class="max-w-4xl mx-auto space-y-6 relative z-10">
-
-    <!-- Header -->
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-2">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-[11px] font-semibold uppercase tracking-wider">Winter EV Planner</span>
-          <span class="text-xs text-slate-500 dark:text-slate-400">AWS Lambda + Live Weather</span>
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Live Temp Pill -->
+        <div id="liveTempPill"
+          class="flex items-center gap-1.5 min-h-[38px] px-3 rounded-full surface-card text-[13px] font-medium whitespace-nowrap min-w-0 max-w-[190px] sm:max-w-[260px]">
+          <span id="liveTempDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="tempBadge" class="tabular-nums font-semibold shrink-0">--°C</span>
+          <span class="text-[var(--text-muted)] shrink-0">·</span>
+          <span id="activeCityBadge" class="text-[var(--text-secondary)] truncate">No city</span>
         </div>
-        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">
-          COLD<span class="bg-gradient-to-r from-sky-500 to-teal-500 bg-clip-text text-transparent">MILE</span>
-        </h1>
-        <p class="text-slate-600 dark:text-slate-400 text-sm">Know how winter cold changes your real EV range before you leave.</p>
-      </div>
 
-      <div class="flex items-center gap-3">
-        <button id="themeToggle" type="button" onclick="toggleTheme()"
-          class="glass-card px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400/60 transition">
-          Light Mode
+        <!-- Compact Theme Toggle Icon Button (44px target) -->
+        <button id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Toggle color theme"
+          class="w-[44px] h-[44px] shrink-0 rounded-full surface-card flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text)] active:scale-[0.96] transition-transform duration-150 ease-out">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="iconSun" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="iconMoon" class="w-[18px] h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
         </button>
-
-        <div class="glass-card px-4 py-2 rounded-2xl text-right">
-          <p class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Live Temp</p>
-          <p id="tempBadge" class="text-2xl font-bold text-sky-600 dark:text-sky-300">--°C</p>
-          <p id="activeCityBadge" class="text-[11px] text-slate-500 dark:text-slate-400">Select or detect city</p>
-        </div>
       </div>
     </header>
 
     <!-- Main Control Card -->
-    <div class="glass-card rounded-2xl p-6 space-y-5">
+    <main class="surface-card rounded-2xl p-4 sm:p-6 space-y-5">
+      <div class="space-y-1">
+        <h1 class="text-[20px] sm:text-[22px] font-bold tracking-tight leading-snug">Winter EV range planner</h1>
+        <p class="text-[13.5px] text-[var(--text-secondary)]">Check real range loss from today's temperature before you drive.</p>
+      </div>
 
-      <!-- Prominent Auto-Location Banner -->
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-sky-500/10 to-teal-500/10 border border-sky-500/25 rounded-xl p-3.5">
-        <div>
-          <p class="text-sm font-semibold text-sky-950 dark:text-sky-200">Get instant weather for where you are</p>
-          <p id="locNote" class="text-xs text-sky-800/80 dark:text-sky-300/80">Auto-detect uses your browser GPS for the most accurate winter range.</p>
+      <!-- Location Section -->
+      <section class="space-y-2" aria-label="Location">
+        <div class="flex items-center justify-between gap-2">
+          <label for="citySearch" class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Location</label>
+          <span id="locReadyPill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Ready
+          </span>
         </div>
-        <button type="button" onclick="useCurrentLocation()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white text-sm font-semibold transition shadow-sm shrink-0">
-          Auto-Detect My Location
+
+        <div class="flex items-stretch gap-2">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="citySearch" type="text" placeholder="Search city in India" autocomplete="off"
+              class="control-input w-full rounded-xl pl-9 pr-9 py-2.5" />
+            <button id="clearCityBtn" type="button" onclick="clearCity()" aria-label="Clear city"
+              class="hidden w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] absolute right-1.5 top-1/2 -translate-y-1/2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+
+            <div id="cityResults"
+              class="hidden absolute z-30 left-0 right-0 mt-1.5 popover-surface rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+            </div>
+          </div>
+
+          <button id="gpsBtn" type="button" onclick="useCurrentLocation()"
+            class="min-h-[44px] px-3.5 rounded-xl surface-subtle hover:border-[var(--border-strong)] text-[13.5px] font-semibold text-[var(--text)] flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-[0.98] transition-transform duration-150 ease-out">
+            <svg id="gpsIcon" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <svg id="gpsSpinner" class="hidden w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 spinner" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <span id="gpsBtnText">Use GPS</span>
+          </button>
+        </div>
+
+        <p id="locNote" class="hidden text-[12px] text-[var(--text-secondary)]"></p>
+      </section>
+
+      <!-- 2. Custom EV Picker Trigger (NO native <select>) -->
+      <section class="space-y-2" aria-label="EV Model">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">EV Model</label>
+          <span class="text-[11px] text-[var(--text-muted)]">NMC vs. LFP cold physics</span>
+        </div>
+
+        <button id="evPickerBtn" type="button" onclick="openEvSheet()" aria-haspopup="dialog" aria-expanded="false"
+          class="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl control-input flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-transform duration-150 ease-out">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span id="evBtnName" class="text-[15px] font-semibold truncate text-[var(--text)]">MG Comet EV</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <span id="evBtnChem" class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">LFP</span>
+            <span id="evBtnRange" class="text-[13.5px] font-medium tabular-nums text-[var(--text-secondary)]">230 km</span>
+            <svg class="w-4 h-4 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Custom EV Specs Panel (shown when Custom EV is selected) -->
+        <div id="customEvBox" class="hidden surface-subtle rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="customRated" class="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] block mb-1.5">Rated Range (km)</label>
+              <input id="customRated" type="number" inputmode="numeric" value="250" min="30" max="1000"
+                oninput="syncCustomEvSummary()"
+                class="control-input w-full rounded-lg px-3 py-2 tabular-nums" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] block mb-1.5">Chemistry</label>
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] min-h-[44px]" role="radiogroup" aria-label="Battery chemistry">
+                <button type="button" data-chem="LFP" onclick="setCustomChem('LFP')"
+                  class="chem-opt rounded-md text-[13px] font-semibold transition-colors">LFP</button>
+                <button type="button" data-chem="NMC" onclick="setCustomChem('NMC')"
+                  class="chem-opt rounded-md text-[13px] font-semibold transition-colors">NMC</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] block mb-1.5">Vehicle Type</label>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] min-h-[44px]" role="radiogroup" aria-label="Vehicle type">
+              <button type="button" data-vtype="car-heater" onclick="setCustomType('car-heater')"
+                class="vtype-opt rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors">Car (Heater)</button>
+              <button type="button" data-vtype="car-no-heater" onclick="setCustomType('car-no-heater')"
+                class="vtype-opt rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors">Car (No Heat)</button>
+              <button type="button" data-vtype="two-wheeler" onclick="setCustomType('two-wheeler')"
+                class="vtype-opt rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors">2-Wheeler</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Battery Charge & Trip Distance -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-4" aria-label="Trip details">
+        <div class="surface-subtle rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div class="flex items-center justify-between">
+            <label for="soc" class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Battery Charge</label>
+            <span id="socVal" class="text-[16px] font-bold tabular-nums text-sky-600 dark:text-sky-400">80%</span>
+          </div>
+          <div class="flex items-center min-h-[32px]">
+            <input id="soc" type="range" min="10" max="100" step="1" value="80" class="cm-range" />
+          </div>
+          <div class="flex justify-between text-[11px] tabular-nums text-[var(--text-muted)]">
+            <span>10%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div class="surface-subtle rounded-xl p-3.5 flex flex-col justify-between gap-2">
+          <label for="trip" class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Planned Trip (km)</label>
+          <div class="relative">
+            <input id="trip" type="number" inputmode="numeric" value="40" min="1" max="600" placeholder="e.g. 40"
+              class="control-input w-full rounded-xl pl-3.5 pr-11 py-2.5 tabular-nums font-semibold" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] font-medium text-[var(--text-muted)] pointer-events-none">km</span>
+          </div>
+          <p class="text-[11px] text-[var(--text-muted)] tabular-nums">Range: 1–600 km</p>
+        </div>
+      </section>
+
+      <!-- Inline Validation / Error Alert -->
+      <div id="errorBox" role="alert"
+        class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-3 text-[13.5px] text-rose-700 dark:text-rose-300 flex items-start gap-2.5">
+        <svg class="w-4 h-4 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div id="errorText" class="leading-snug"></div>
+      </div>
+
+      <!-- Primary CTA -->
+      <button id="calcBtn" type="button" onclick="calculate()"
+        class="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[15px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform duration-150 ease-out">
+        <svg id="calcSpinner" class="hidden w-4 h-4 spinner" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
+          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span id="calcBtnText">Calculate Winter Range</span>
+      </button>
+    </main>
+
+    <!-- Results Section -->
+    <section id="results" class="hidden space-y-4">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <!-- ColdMile Real Range (Primary KPI, full width on mobile) -->
+        <div class="col-span-2 sm:col-span-1 sm:order-2 surface-card tone-sky rounded-2xl p-4 flex flex-col justify-between gap-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">ColdMile Real Range</p>
+          <p id="winterKm" class="text-[32px] font-extrabold tracking-tight leading-none tabular-nums">--</p>
+          <p id="lossNote" class="text-[12px] text-[var(--text-secondary)] tabular-nums"></p>
+        </div>
+
+        <!-- Rated Available -->
+        <div class="sm:order-1 surface-card rounded-2xl p-4 flex flex-col justify-between gap-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Rated Available</p>
+          <p id="ratedKm" class="text-[26px] font-bold tracking-tight leading-none tabular-nums">--</p>
+          <p class="text-[12px] text-[var(--text-muted)]">Ideal 25°C rating</p>
+        </div>
+
+        <!-- Trip Status -->
+        <div id="statusCard" class="sm:order-3 surface-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Trip Status</p>
+          <div>
+            <span id="statusBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap">--</span>
+          </div>
+          <p id="statusSub" class="text-[12px] text-[var(--text-secondary)] tabular-nums"></p>
+        </div>
+      </div>
+
+      <!-- 24-Hour Curve -->
+      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[14px] font-semibold">24-Hour Estimated Range</h2>
+          <span class="text-[12px] text-[var(--text-muted)]">Hourly forecast</span>
+        </div>
+        <div class="relative h-[190px] sm:h-[220px] w-full">
+          <canvas id="rangeChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Smart Departure Suggestion -->
+      <div class="surface-card tone-amber rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300">
+            Smart Departure
+          </span>
+          <span id="bestGainBadge" class="text-[12px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+          <div class="space-y-1">
+            <p class="text-[12px] font-medium text-[var(--text-secondary)]">Best time to leave today</p>
+            <p id="bestTime" class="text-[22px] font-bold tracking-tight tabular-nums leading-tight">--</p>
+            <p id="bestExplain" class="text-[13px] text-[var(--text-secondary)] leading-relaxed"></p>
+          </div>
+
+          <div class="surface-subtle rounded-xl p-3.5 space-y-1">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">What you should do</p>
+            <p id="tipText" class="text-[13.5px] text-[var(--text)] leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Custom EV Picker Bottom Sheet (Mobile) / Centered Modal (Desktop) -->
+  <div id="evSheetBackdrop" onclick="handleBackdropClick(event)"
+    class="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-4"
+    role="dialog" aria-modal="true" aria-labelledby="evSheetTitle">
+    <div id="evSheetPanel"
+      class="w-full md:max-w-lg max-h-[85dvh] flex flex-col popover-surface rounded-t-2xl md:rounded-2xl overflow-hidden sheet-safe-pb md:pb-2">
+      <!-- Mobile grab handle -->
+      <div class="flex justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
+        <div class="w-9 h-1 rounded-full bg-[var(--border-strong)]"></div>
+      </div>
+
+      <!-- Sheet Header -->
+      <div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border)]">
+        <h2 id="evSheetTitle" class="text-[16px] font-bold tracking-tight">Select EV Model</h2>
+        <button type="button" onclick="closeEvSheet()" aria-label="Close EV picker"
+          class="w-[44px] h-[44px] -mr-2 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text)] active:scale-[0.95] transition-transform">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
         </button>
       </div>
 
-      <!-- Inputs Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- EV Model -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">EV Model</label>
-            <button type="button" onclick="selectCustomEv()"
-              class="px-2 py-0.5 rounded-md bg-amber-400/20 hover:bg-amber-400/35 text-amber-800 dark:text-amber-300 border border-amber-400/40 text-[11px] font-bold transition">
-              + Custom EV
-            </button>
-          </div>
-          <select id="ev" onchange="onEvChange()" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
-            <optgroup label="2-Wheelers (Scooters & Bikes)">
-              <option value="ola-s1-pro">Ola S1 Pro (NMC · 195 km)</option>
-              <option value="ola-s1-air">Ola S1 Air (NMC · 151 km)</option>
-              <option value="ola-s1-x">Ola S1 X+ (NMC · 151 km)</option>
-              <option value="ather-450x">Ather 450X (NMC · 150 km)</option>
-              <option value="ather-450s">Ather 450S (NMC · 115 km)</option>
-              <option value="ather-rizta">Ather Rizta Z (NMC · 159 km)</option>
-              <option value="tvs-iqube">TVS iQube S (NMC · 100 km)</option>
-              <option value="tvs-iqube-st">TVS iQube ST (NMC · 150 km)</option>
-              <option value="bajaj-chetak">Bajaj Chetak 3201 (NMC · 136 km)</option>
-              <option value="vida-v1-pro">Hero Vida V1 Pro (NMC · 165 km)</option>
-              <option value="river-indie">River Indie (NMC · 120 km)</option>
-              <option value="ultraviolette">Ultraviolette F77 Mach 2 (NMC · 323 km)</option>
-            </optgroup>
-            <optgroup label="4-Wheelers (Hatchbacks & Compacts)">
-              <option value="mg-comet" selected>MG Comet EV (LFP · 230 km)</option>
-              <option value="tiago-ev">Tata Tiago EV LR (LFP · 315 km)</option>
-              <option value="tigor-ev">Tata Tigor EV (LFP · 315 km)</option>
-              <option value="ec3">Citroen eC3 (LFP · 320 km)</option>
-              <option value="punch-ev">Tata Punch EV LR (LFP · 421 km)</option>
-            </optgroup>
-            <optgroup label="4-Wheelers (SUVs & Sedans)">
-              <option value="nexon-ev">Tata Nexon EV LR (LFP · 465 km)</option>
-              <option value="curvv-ev">Tata Curvv EV (LFP · 502 km)</option>
-              <option value="sierra-ev">Tata Sierra EV (LFP · ~500 km)</option>
-              <option value="harrier-ev">Tata Harrier EV (LFP · ~500 km)</option>
-              <option value="mg-windsor">MG Windsor EV (LFP · 332 km)</option>
-              <option value="mg-zs-ev">MG ZS EV (NMC · 461 km)</option>
-              <option value="e-vitara">Maruti Suzuki e Vitara (LFP · ~500 km)</option>
-              <option value="creta-ev">Hyundai Creta Electric (NMC · 510 km)</option>
-              <option value="xuv400">Mahindra XUV400 Pro (NMC · 456 km)</option>
-              <option value="be-6">Mahindra BE 6 (LFP · 535 km)</option>
-              <option value="xev-9e">Mahindra XEV 9e (LFP · 542 km)</option>
-              <option value="byd-atto3">BYD Atto 3 (LFP · 521 km)</option>
-              <option value="byd-seal">BYD Seal (LFP · 650 km)</option>
-              <option value="ioniq-5">Hyundai Ioniq 5 (NMC · 631 km)</option>
-              <option value="kia-ev6">Kia EV6 (NMC · 663 km)</option>
-            </optgroup>
-            <option value="custom">★ Other / Custom EV (Enter Specs)</option>
-          </select>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-            <strong>NMC</strong> (lighter, milder cold loss) vs. <strong>LFP</strong> (durable, slightly higher cold loss).
-          </p>
-        </div>
-
-        <!-- Live City Search -->
+      <!-- Search + Segmented Tabs -->
+      <div class="px-4 pt-3 pb-2.5 space-y-2.5 border-b border-[var(--border)]">
         <div class="relative">
-          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">Search Any City in India</label>
-          <input id="citySearch" type="text" placeholder="Type e.g. Kanpur, Shimla, Kochi, Jaipur..." autocomplete="off"
-            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none" />
-          <div id="cityResults" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-48 overflow-y-auto"></div>
+          <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="evSearch" type="text" placeholder="Search brand or model" autocomplete="off"
+            oninput="renderEvList()"
+            class="control-input w-full rounded-xl pl-9 pr-3 py-2" />
         </div>
 
-        <!-- Highlighted Custom EV fields -->
-        <div id="customEvBox" class="hidden md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 bg-amber-50/70 dark:bg-amber-950/25 p-4 rounded-xl border-2 border-dashed border-amber-400/60">
-          <div>
-            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Rated Range (km)</label>
-            <input id="customRated" type="number" value="250" min="30" max="1000" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100" />
-          </div>
-          <div>
-            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Battery Chemistry</label>
-            <select id="customChem" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100">
-              <option value="LFP">LFP</option>
-              <option value="NMC">NMC</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Vehicle Type</label>
-            <select id="customType" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100">
-              <option value="true">4-Wheeler (Cabin heater ON)</option>
-              <option value="false">4-Wheeler (Heater OFF / no heater)</option>
-              <option value="false">2-Wheeler (Scooter / Bike)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Battery Charge -->
-        <div>
-          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">
-            Battery Charge: <span id="socVal" class="text-sky-600 dark:text-sky-300 font-bold">80%</span>
-          </label>
-          <input id="soc" type="range" min="10" max="100" value="80" class="w-full accent-sky-500 mt-1" />
-        </div>
-
-        <!-- Trip Distance -->
-        <div>
-          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">Planned Trip Distance (km)</label>
-          <input id="trip" type="number" value="40" min="1" max="600" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none" />
+        <div class="flex items-center gap-1 p-1 rounded-xl surface-subtle overflow-x-auto no-scrollbar" role="tablist" aria-label="EV category filter">
+          <button type="button" role="tab" data-tab="all" onclick="setEvTab('all')"
+            class="ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors">All</button>
+          <button type="button" role="tab" data-tab="2w" onclick="setEvTab('2w')"
+            class="ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors">2-Wheelers</button>
+          <button type="button" role="tab" data-tab="4w" onclick="setEvTab('4w')"
+            class="ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors">4-Wheelers</button>
+          <button type="button" role="tab" data-tab="custom" onclick="setEvTab('custom')"
+            class="ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors">Custom</button>
         </div>
       </div>
 
-      <button id="calcBtn" onclick="calculate()" class="w-full bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-semibold py-3 rounded-xl transition shadow-md">
-        Calculate Winter Range
-      </button>
+      <!-- Scrollable List / Custom View -->
+      <div id="evListContainer" class="flex-1 overflow-y-auto px-2 py-2 overscroll-contain"></div>
 
-      <p id="errorBox" class="hidden text-sm text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 rounded-lg p-3"></p>
-    </div>
-
-    <!-- Results Section -->
-    <div id="results" class="hidden space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center items-stretch">
-        <!-- Rated Available -->
-        <div class="glass-card p-5 rounded-2xl flex flex-col justify-center">
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Rated Available</p>
-          <p id="ratedKm" class="text-3xl font-extrabold text-slate-700 dark:text-slate-200 mt-1">--</p>
-        </div>
-
-        <!-- Highlighted ColdMile Real Range -->
-        <div class="p-5 rounded-2xl border-2 border-sky-400/80 bg-gradient-to-br from-sky-500/15 via-teal-500/10 to-sky-500/5 shadow-lg shadow-sky-500/10 flex flex-col justify-center">
-          <p class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">ColdMile Real Range</p>
-          <p id="winterKm" class="text-4xl font-extrabold text-sky-700 dark:text-sky-200 mt-1">--</p>
-          <p id="lossNote" class="text-[11px] font-medium text-sky-800/75 dark:text-sky-300/80 mt-1"></p>
-        </div>
-
-        <!-- Dynamic High-Contrast Trip Status -->
-        <div id="statusCard" class="p-5 rounded-2xl border-2 flex flex-col justify-center items-center transition">
-          <p class="text-xs font-bold uppercase tracking-wider opacity-80">Trip Status</p>
-          <span id="statusBadge" class="mt-2 px-4 py-1 rounded-full text-xl font-extrabold tracking-tight">--</span>
-        </div>
-      </div>
-
-      <div class="glass-card p-5 rounded-2xl">
-        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">24-Hour Temperature vs. Estimated Range</h2>
-        <canvas id="rangeChart" height="85"></canvas>
-      </div>
-
-      <!-- Prominent Best Window & Tips Card -->
-      <div class="rounded-2xl border-2 border-amber-400/70 bg-amber-50 dark:bg-amber-950/35 p-5 shadow-md space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-900 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wider">
-            Smart Departure Suggestion
-          </span>
-          <span id="bestGainBadge" class="text-xs font-bold text-emerald-700 dark:text-emerald-300"></span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-amber-800/80 dark:text-amber-300/80">Best Time to Leave Today</p>
-            <p id="bestTime" class="text-2xl font-extrabold text-amber-950 dark:text-amber-100 mt-0.5">--</p>
-            <p id="bestExplain" class="text-xs text-amber-900/80 dark:text-amber-200/80 mt-1"></p>
-          </div>
-
-          <div class="bg-white/75 dark:bg-slate-900/60 border border-amber-300/60 dark:border-amber-500/30 rounded-xl p-3.5">
-            <p class="text-xs font-bold uppercase tracking-wide text-amber-900 dark:text-amber-300 mb-1">What You Should Do</p>
-            <p id="tipText" class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></p>
-          </div>
-        </div>
+      <div id="evCustomSheetPanel" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+        <p class="text-[13.5px] text-[var(--text-secondary)]">Enter your EV's specifications to model its winter range.</p>
+        <button type="button" onclick="pickCustomFromSheet()"
+          class="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[15px] font-semibold active:scale-[0.98] transition-transform duration-150 ease-out">
+          Use Custom EV
+        </button>
       </div>
     </div>
-
   </div>
 
   <script>
     const LAMBDA_URL = "https://v7ofuzha27ixcp4lirwyclwdey0jgvht.lambda-url.ap-south-1.on.aws/";
-    let chart;
-    let lastData = null;
-    let selectedLoc = { lat: 26.4499, lon: 80.3319, label: "Kanpur, UP" };
-    let searchTimer;
 
+    const EV_MODELS = [
+      // 2-Wheelers
+      { id: "ola-s1-pro", name: "Ola S1 Pro", type: "2w", chem: "NMC", km: 195 },
+      { id: "ola-s1-air", name: "Ola S1 Air", type: "2w", chem: "NMC", km: 151 },
+      { id: "ola-s1-x", name: "Ola S1 X+", type: "2w", chem: "NMC", km: 151 },
+      { id: "ather-450x", name: "Ather 450X", type: "2w", chem: "NMC", km: 150 },
+      { id: "ather-450s", name: "Ather 450S", type: "2w", chem: "NMC", km: 115 },
+      { id: "ather-rizta", name: "Ather Rizta Z", type: "2w", chem: "NMC", km: 159 },
+      { id: "tvs-iqube", name: "TVS iQube S", type: "2w", chem: "NMC", km: 100 },
+      { id: "tvs-iqube-st", name: "TVS iQube ST", type: "2w", chem: "NMC", km: 150 },
+      { id: "bajaj-chetak", name: "Bajaj Chetak 3201", type: "2w", chem: "NMC", km: 136 },
+      { id: "vida-v1-pro", name: "Hero Vida V1 Pro", type: "2w", chem: "NMC", km: 165 },
+      { id: "river-indie", name: "River Indie", type: "2w", chem: "NMC", km: 120 },
+      { id: "ultraviolette", name: "Ultraviolette F77 Mach 2", type: "2w", chem: "NMC", km: 323 },
+      // 4-Wheelers (Hatchbacks & Compacts)
+      { id: "mg-comet", name: "MG Comet EV", type: "4w", chem: "LFP", km: 230 },
+      { id: "tiago-ev", name: "Tata Tiago EV LR", type: "4w", chem: "LFP", km: 315 },
+      { id: "tigor-ev", name: "Tata Tigor EV", type: "4w", chem: "LFP", km: 315 },
+      { id: "ec3", name: "Citroen eC3", type: "4w", chem: "LFP", km: 320 },
+      { id: "punch-ev", name: "Tata Punch EV LR", type: "4w", chem: "LFP", km: 421 },
+      // 4-Wheelers (SUVs & Sedans)
+      { id: "nexon-ev", name: "Tata Nexon EV LR", type: "4w", chem: "LFP", km: 465 },
+      { id: "curvv-ev", name: "Tata Curvv EV", type: "4w", chem: "LFP", km: 502 },
+      { id: "sierra-ev", name: "Tata Sierra EV", type: "4w", chem: "LFP", km: 500, approx: true },
+      { id: "harrier-ev", name: "Tata Harrier EV", type: "4w", chem: "LFP", km: 500, approx: true },
+      { id: "mg-windsor", name: "MG Windsor EV", type: "4w", chem: "LFP", km: 332 },
+      { id: "mg-zs-ev", name: "MG ZS EV", type: "4w", chem: "NMC", km: 461 },
+      { id: "e-vitara", name: "Maruti Suzuki e Vitara", type: "4w", chem: "LFP", km: 500, approx: true },
+      { id: "creta-ev", name: "Hyundai Creta Electric", type: "4w", chem: "NMC", km: 510 },
+      { id: "xuv400", name: "Mahindra XUV400 Pro", type: "4w", chem: "NMC", km: 456 },
+      { id: "be-6", name: "Mahindra BE 6", type: "4w", chem: "LFP", km: 535 },
+      { id: "xev-9e", name: "Mahindra XEV 9e", type: "4w", chem: "LFP", km: 542 },
+      { id: "byd-atto3", name: "BYD Atto 3", type: "4w", chem: "LFP", km: 521 },
+      { id: "byd-seal", name: "BYD Seal", type: "4w", chem: "LFP", km: 650 },
+      { id: "ioniq-5", name: "Hyundai Ioniq 5", type: "4w", chem: "NMC", km: 631 },
+      { id: "kia-ev6", name: "Kia EV6", type: "4w", chem: "NMC", km: 663 }
+    ];
+
+    let chart = null;
+    let lastData = null;
+    let selectedLoc = null; // { lat, lon, label }
+    let selectedEv = EV_MODELS.find(e => e.id === "mg-comet");
+    let customChem = "LFP";
+    let customType = "car-heater"; // car-heater | car-no-heater | two-wheeler
+    let activeEvTab = "all";
+    let searchTimer = null;
+
+    // Theme Setup
     function applyTheme(mode) {
       const html = document.documentElement;
-      const btn = document.getElementById("themeToggle");
+      const sun = document.getElementById("iconSun");
+      const moon = document.getElementById("iconMoon");
       if (mode === "light") {
         html.classList.remove("dark");
-        btn.textContent = "Dark Mode";
+        sun.classList.add("hidden");
+        moon.classList.remove("hidden");
       } else {
         html.classList.add("dark");
-        btn.textContent = "Light Mode";
+        sun.classList.remove("hidden");
+        moon.classList.add("hidden");
       }
       localStorage.setItem("coldmile-theme", mode);
       if (lastData) renderChart(lastData);
@@ -393,27 +635,242 @@
 
     applyTheme(localStorage.getItem("coldmile-theme") || "dark");
 
+    // SOC Slider
     document.getElementById("soc").addEventListener("input", (e) => {
-      document.getElementById("socVal").textContent = e.target.value + "%";
+      document.getElementById("socVal").textContent = `${e.target.value}%`;
+      clearFieldError();
     });
 
-    function selectCustomEv() {
-      document.getElementById("ev").value = "custom";
-      document.getElementById("customEvBox").classList.remove("hidden");
-      document.getElementById("customRated").focus();
+    document.getElementById("trip").addEventListener("input", () => {
+      document.getElementById("trip").classList.remove("is-invalid");
+      clearFieldError();
+    });
+
+    document.getElementById("customRated").addEventListener("input", () => {
+      document.getElementById("customRated").classList.remove("is-invalid");
+      clearFieldError();
+    });
+
+    // Custom EV segmented controls
+    function updateCustomControls() {
+      document.querySelectorAll(".chem-opt").forEach(btn => {
+        const active = btn.dataset.chem === customChem;
+        btn.className = "chem-opt rounded-md text-[13px] font-semibold transition-colors " +
+          (active ? "bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
+      });
+      document.querySelectorAll(".vtype-opt").forEach(btn => {
+        const active = btn.dataset.vtype === customType;
+        btn.className = "vtype-opt rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors " +
+          (active ? "bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
+      });
     }
 
-    function onEvChange() {
-      const isCustom = document.getElementById("ev").value === "custom";
-      document.getElementById("customEvBox").classList.toggle("hidden", !isCustom);
-      if (!isCustom) calculate();
+    function setCustomChem(chem) {
+      customChem = chem;
+      updateCustomControls();
+      syncCustomEvSummary();
     }
 
-    document.getElementById("citySearch").addEventListener("input", (e) => {
+    function setCustomType(vtype) {
+      customType = vtype;
+      updateCustomControls();
+    }
+
+    function syncCustomEvSummary() {
+      if (!selectedEv || selectedEv.id !== "custom") return;
+      const rated = document.getElementById("customRated").value.trim();
+      document.getElementById("evBtnName").textContent = "Custom EV";
+      document.getElementById("evBtnChem").textContent = customChem;
+      document.getElementById("evBtnRange").textContent = rated ? `${rated} km` : "— km";
+    }
+
+    updateCustomControls();
+
+    // Update EV Trigger Button
+    function updateEvButton() {
+      const box = document.getElementById("customEvBox");
+      if (!selectedEv) {
+        document.getElementById("evBtnName").textContent = "Select EV model";
+        document.getElementById("evBtnChem").classList.add("hidden");
+        document.getElementById("evBtnRange").textContent = "";
+        box.classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("evBtnChem").classList.remove("hidden");
+      if (selectedEv.id === "custom") {
+        box.classList.remove("hidden");
+        syncCustomEvSummary();
+      } else {
+        box.classList.add("hidden");
+        document.getElementById("evBtnName").textContent = selectedEv.name;
+        document.getElementById("evBtnChem").textContent = selectedEv.chem;
+        document.getElementById("evBtnRange").textContent = `${selectedEv.approx ? "~" : ""}${selectedEv.km} km`;
+      }
+      document.getElementById("evPickerBtn").classList.remove("is-invalid");
+    }
+
+    // Bottom Sheet EV Picker
+    function openEvSheet() {
+      const backdrop = document.getElementById("evSheetBackdrop");
+      backdrop.classList.add("is-open");
+      document.getElementById("evPickerBtn").setAttribute("aria-expanded", "true");
+      document.body.style.overflow = "hidden";
+      setEvTab(selectedEv?.id === "custom" ? "custom" : activeEvTab);
+    }
+
+    function closeEvSheet() {
+      const backdrop = document.getElementById("evSheetBackdrop");
+      backdrop.classList.remove("is-open");
+      document.getElementById("evPickerBtn").setAttribute("aria-expanded", "false");
+      document.body.style.overflow = "";
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "evSheetBackdrop") closeEvSheet();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("evSheetBackdrop").classList.contains("is-open")) {
+        closeEvSheet();
+      }
+    });
+
+    function setEvTab(tab) {
+      activeEvTab = tab;
+      document.querySelectorAll(".ev-tab").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.className = "ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors " +
+          (active ? "bg-[var(--surface)] text-[var(--text)] shadow-sm border border-[var(--border)]" : "text-[var(--text-secondary)] hover:text-[var(--text)] border border-transparent");
+      });
+
+      const listEl = document.getElementById("evListContainer");
+      const customEl = document.getElementById("evCustomSheetPanel");
+      if (tab === "custom") {
+        listEl.classList.add("hidden");
+        customEl.classList.remove("hidden");
+      } else {
+        customEl.classList.add("hidden");
+        listEl.classList.remove("hidden");
+        renderEvList();
+      }
+    }
+
+    function renderEvList() {
+      const q = document.getElementById("evSearch").value.trim().toLowerCase();
+      const container = document.getElementById("evListContainer");
+      if (activeEvTab === "custom") {
+        setEvTab("all");
+        return;
+      }
+
+      const filtered = EV_MODELS.filter(ev => {
+        if (activeEvTab !== "all" && ev.type !== activeEvTab) return false;
+        if (q && !ev.name.toLowerCase().includes(q) && !ev.chem.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">No matching EV found. Try the <strong>Custom</strong> tab.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ev => {
+        const isSelected = selectedEv && selectedEv.id === ev.id;
+        return `
+          <button type="button" onclick="selectEv('${ev.id}')"
+            class="w-full min-h-[52px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors ${isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--surface-subtle)]'} active:scale-[0.99]">
+            <span class="text-[15px] font-medium truncate min-w-0 flex-1 ${isSelected ? 'text-[var(--text)] font-semibold' : 'text-[var(--text)]'}">${ev.name}</span>
+            <span class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+              <span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]">${ev.chem}</span>
+              <span class="text-[13px] font-medium tabular-nums text-[var(--text-secondary)] w-[58px] text-right">${ev.approx ? "~" : ""}${ev.km} km</span>
+              <span class="w-4 h-4 flex items-center justify-center shrink-0">
+                ${isSelected ? `<svg class="w-4 h-4 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+              </span>
+            </span>
+          </button>`;
+      }).join("");
+    }
+
+    function selectEv(id) {
+      selectedEv = EV_MODELS.find(ev => ev.id === id) || null;
+      updateEvButton();
+      clearFieldError();
+      closeEvSheet();
+    }
+
+    function pickCustomFromSheet() {
+      selectedEv = { id: "custom", name: "Custom EV" };
+      updateEvButton();
+      clearFieldError();
+      closeEvSheet();
+      setTimeout(() => document.getElementById("customRated").focus(), 220);
+    }
+
+    updateEvButton();
+
+    // Location & Live Temp Pill (never calls calculate())
+    function setLocationReady(label, tempC = null) {
+      document.getElementById("activeCityBadge").textContent = label;
+      document.getElementById("locReadyPill").classList.remove("hidden");
+      document.getElementById("liveTempDot").className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+      document.getElementById("citySearch").classList.remove("is-invalid");
+      if (tempC !== null && Number.isFinite(tempC)) {
+        document.getElementById("tempBadge").textContent = `${tempC.toFixed(1)}°C`;
+      }
+      clearFieldError();
+    }
+
+    async function refreshLiveTemp(lat, lon) {
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`);
+        if (!res.ok) return;
+        const json = await res.json();
+        const t = json?.current?.temperature_2m;
+        if (typeof t === "number") {
+          document.getElementById("tempBadge").textContent = `${t.toFixed(1)}°C`;
+        }
+      } catch {
+        // Non-blocking: calculate() will fetch full weather from Lambda anyway
+      }
+    }
+
+    function setLocNote(msg) {
+      const note = document.getElementById("locNote");
+      if (!msg) {
+        note.classList.add("hidden");
+        note.textContent = "";
+      } else {
+        note.textContent = msg;
+        note.classList.remove("hidden");
+      }
+    }
+
+    function clearCity() {
+      selectedLoc = null;
+      document.getElementById("citySearch").value = "";
+      document.getElementById("clearCityBtn").classList.add("hidden");
+      document.getElementById("cityResults").classList.add("hidden");
+      document.getElementById("locReadyPill").classList.add("hidden");
+      document.getElementById("activeCityBadge").textContent = "No city";
+      document.getElementById("tempBadge").textContent = "--°C";
+      document.getElementById("liveTempDot").className = "w-2 h-2 rounded-full bg-slate-400 shrink-0";
+      setLocNote("");
+    }
+
+    // Live City Search (Open-Meteo Geocoding API)
+    const citySearchInput = document.getElementById("citySearch");
+    citySearchInput.addEventListener("input", (e) => {
       clearTimeout(searchTimer);
       const q = e.target.value.trim();
+      document.getElementById("clearCityBtn").classList.toggle("hidden", q.length === 0);
       const box = document.getElementById("cityResults");
-      if (q.length < 2) { box.classList.add("hidden"); return; }
+
+      if (q.length < 2) {
+        box.classList.add("hidden");
+        return;
+      }
 
       searchTimer = setTimeout(async () => {
         try {
@@ -421,65 +878,188 @@
           const data = await res.json();
           const list = data.results || [];
           if (!list.length) {
-            box.innerHTML = `<div class="p-3 text-xs text-slate-500">No matching Indian city found.</div>`;
+            box.innerHTML = `<div class="px-3.5 py-3 text-[13px] text-[var(--text-muted)]">No matching Indian city found.</div>`;
           } else {
             box.innerHTML = list.map(c => {
               const label = `${c.name}${c.admin1 ? ", " + c.admin1 : ""}`;
-              return `<button type="button" onclick="pickCity(${c.latitude}, ${c.longitude}, '${label.replace(/'/g, "\\'")}')"
-                class="w-full text-left px-3.5 py-2.5 text-sm hover:bg-sky-500/10 border-b border-slate-100 dark:border-slate-800 last:border-0">
-                <span class="font-medium text-slate-800 dark:text-slate-100">${c.name}</span>
-                <span class="text-xs text-slate-500 dark:text-slate-400">${c.admin1 ? " · " + c.admin1 : ""}</span>
-              </button>`;
+              const safeLabel = label.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const safeShort = c.name.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              return `
+                <button type="button" onclick="pickCity(${c.latitude}, ${c.longitude}, '${safeShort}', '${safeLabel}')"
+                  class="w-full min-h-[46px] px-3.5 py-2.5 text-left flex items-center justify-between gap-2 border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-subtle)] transition-colors">
+                  <span class="text-[14.5px] font-medium truncate">${c.name}</span>
+                  <span class="text-[12px] text-[var(--text-muted)] whitespace-nowrap shrink-0">${c.admin1 || "India"}</span>
+                </button>`;
             }).join("");
           }
           box.classList.remove("hidden");
         } catch {
           box.classList.add("hidden");
         }
-      }, 280);
+      }, 260);
     });
 
-    function pickCity(lat, lon, label) {
-      selectedLoc = { lat, lon, label };
-      document.getElementById("citySearch").value = label;
+    // Close city dropdown on outside click
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#citySearch") && !e.target.closest("#cityResults")) {
+        document.getElementById("cityResults").classList.add("hidden");
+      }
+    });
+
+    function pickCity(lat, lon, shortName, fullLabel) {
+      selectedLoc = { lat, lon, label: shortName };
+      document.getElementById("citySearch").value = fullLabel;
+      document.getElementById("clearCityBtn").classList.remove("hidden");
       document.getElementById("cityResults").classList.add("hidden");
-      document.getElementById("activeCityBadge").textContent = label;
-      document.getElementById("locNote").textContent = "Auto-detect uses your browser GPS for the most accurate winter range.";
-      calculate();
+      setLocNote("");
+      setLocationReady(shortName);
+      refreshLiveTemp(lat, lon);
+      // Intentionally do NOT call calculate() here
     }
 
     function useCurrentLocation() {
-      const note = document.getElementById("locNote");
       if (!navigator.geolocation) {
-        note.textContent = "Geolocation is not supported by your browser.";
+        setLocNote("Geolocation is not supported in this browser. Search your city instead.");
         return;
       }
-      note.textContent = "Detecting your exact coordinates...";
+
+      const btn = document.getElementById("gpsBtn");
+      const icon = document.getElementById("gpsIcon");
+      const spinner = document.getElementById("gpsSpinner");
+      const text = document.getElementById("gpsBtnText");
+
+      btn.disabled = true;
+      icon.classList.add("hidden");
+      spinner.classList.remove("hidden");
+      text.textContent = "Locating...";
+      setLocNote("");
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          selectedLoc = {
-            lat: Number(pos.coords.latitude.toFixed(4)),
-            lon: Number(pos.coords.longitude.toFixed(4)),
-            label: `GPS (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`
-          };
+          const lat = Number(pos.coords.latitude.toFixed(4));
+          const lon = Number(pos.coords.longitude.toFixed(4));
+          selectedLoc = { lat, lon, label: "GPS" };
+
           document.getElementById("citySearch").value = "";
-          document.getElementById("activeCityBadge").textContent = selectedLoc.label;
-          note.textContent = "Using your live GPS location for accurate weather.";
-          calculate();
+          document.getElementById("clearCityBtn").classList.add("hidden");
+          document.getElementById("cityResults").classList.add("hidden");
+
+          setLocationReady("GPS");
+          setLocNote(`Location locked (${lat.toFixed(2)}, ${lon.toFixed(2)}). Tap Calculate when ready.`);
+          refreshLiveTemp(lat, lon);
+
+          btn.disabled = false;
+          spinner.classList.add("hidden");
+          icon.classList.remove("hidden");
+          text.textContent = "Use GPS";
+          // Intentionally do NOT call calculate() here
         },
-        () => {
-          note.textContent = "Location permission blocked. Search your city below instead.";
-        }
+        (err) => {
+          const msg = err.code === err.TIMEOUT
+            ? "Location timed out. Please search your city instead."
+            : "Location permission denied. Please search your city instead.";
+          setLocNote(msg);
+
+          btn.disabled = false;
+          spinner.classList.add("hidden");
+          icon.classList.remove("hidden");
+          text.textContent = "Use GPS";
+        },
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
       );
     }
 
+    // Inline Validation Helpers
+    function showError(message) {
+      const box = document.getElementById("errorBox");
+      document.getElementById("errorText").innerHTML = message;
+      box.classList.remove("hidden");
+    }
+
+    function clearFieldError() {
+      document.getElementById("errorBox").classList.add("hidden");
+      document.getElementById("errorText").innerHTML = "";
+    }
+
+    function validateInputs() {
+      const issues = [];
+      let focusTarget = null;
+
+      // Clear previous invalid borders
+      document.getElementById("citySearch").classList.remove("is-invalid");
+      document.getElementById("evPickerBtn").classList.remove("is-invalid");
+      document.getElementById("customRated").classList.remove("is-invalid");
+      document.getElementById("trip").classList.remove("is-invalid");
+
+      // a) Location must be set
+      if (!selectedLoc || !Number.isFinite(selectedLoc.lat) || !Number.isFinite(selectedLoc.lon)) {
+        issues.push("Select a city or tap <strong>Use GPS</strong>.");
+        document.getElementById("citySearch").classList.add("is-invalid");
+        focusTarget = focusTarget || document.getElementById("citySearch");
+      }
+
+      // b) EV must be selected (and Custom EV range 30–1000 km)
+      if (!selectedEv) {
+        issues.push("Choose an EV model.");
+        document.getElementById("evPickerBtn").classList.add("is-invalid");
+        focusTarget = focusTarget || document.getElementById("evPickerBtn");
+      } else if (selectedEv.id === "custom") {
+        const ratedRaw = document.getElementById("customRated").value.trim();
+        const ratedNum = Number(ratedRaw);
+        if (!ratedRaw || !Number.isFinite(ratedNum) || ratedNum < 30 || ratedNum > 1000) {
+          issues.push("Custom EV rated range must be between <strong>30 and 1000 km</strong>.");
+          document.getElementById("customRated").classList.add("is-invalid");
+          focusTarget = focusTarget || document.getElementById("customRated");
+        }
+      }
+
+      // c) SOC must be 10–100%
+      const socNum = Number(document.getElementById("soc").value);
+      if (!Number.isFinite(socNum) || socNum < 10 || socNum > 100) {
+        issues.push("Battery charge must be between <strong>10% and 100%</strong>.");
+      }
+
+      // d) Trip distance must be 1–600 km
+      const tripRaw = document.getElementById("trip").value.trim();
+      const tripNum = Number(tripRaw);
+      if (!tripRaw || !Number.isFinite(tripNum) || tripNum < 1 || tripNum > 600) {
+        issues.push("Planned trip distance must be between <strong>1 and 600 km</strong>.");
+        document.getElementById("trip").classList.add("is-invalid");
+        focusTarget = focusTarget || document.getElementById("trip");
+      }
+
+      if (issues.length) {
+        const html = issues.length === 1
+          ? issues[0]
+          : `<p class="font-semibold mb-1">Please fix these before calculating:</p><ul class="list-disc pl-4 space-y-0.5">${issues.map(i => `<li>${i}</li>`).join("")}</ul>`;
+        showError(html);
+        if (focusTarget) focusTarget.focus({ preventScroll: false });
+        return null;
+      }
+
+      return {
+        ev: selectedEv.id,
+        lat: selectedLoc.lat,
+        lon: selectedLoc.lon,
+        soc: socNum,
+        trip: tripNum,
+        ratedKm: Number(document.getElementById("customRated").value),
+        chemistry: customChem,
+        isCar: customType === "car-heater"
+      };
+    }
+
+    // Chart.js Renderer
     function renderChart(data) {
       const isDark = document.documentElement.classList.contains("dark");
-      const textColor = isDark ? "#cbd5e1" : "#334155";
-      const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+      const textColor = isDark ? "#94a3b8" : "#64748b";
+      const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.06)";
+      const stroke = isDark ? "#38bdf8" : "#0284c7";
+      const fill = isDark ? "rgba(56, 189, 248, 0.12)" : "rgba(2, 132, 199, 0.09)";
 
       const ctx = document.getElementById("rangeChart").getContext("2d");
       if (chart) chart.destroy();
+
       chart = new Chart(ctx, {
         type: "line",
         data: {
@@ -487,82 +1067,138 @@
           datasets: [{
             label: "Estimated Range (km)",
             data: data.hourly.map(h => h.rangeKm),
-            borderColor: isDark ? "#38bdf8" : "#0284c7",
-            backgroundColor: isDark ? "rgba(56, 189, 248, 0.15)" : "rgba(2, 132, 199, 0.12)",
+            borderColor: stroke,
+            backgroundColor: fill,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: stroke,
             fill: true,
             tension: 0.35
           }]
         },
         options: {
-          plugins: { legend: { display: false } },
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? "#18202c" : "#0f172a",
+              titleColor: "#f8fafc",
+              bodyColor: "#cbd5e1",
+              padding: 10,
+              cornerRadius: 8,
+              displayColors: false,
+              callbacks: {
+                label: (item) => {
+                  const pt = data.hourly[item.dataIndex];
+                  const tStr = typeof pt?.tempC === "number" ? ` · ${pt.tempC}°C` : "";
+                  return `${pt.rangeKm} km${tStr}`;
+                }
+              }
+            }
+          },
           scales: {
-            x: { ticks: { color: textColor }, grid: { color: gridColor } },
-            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            x: {
+              ticks: { color: textColor, maxTicksLimit: 6, font: { size: 11 } },
+              grid: { display: false },
+              border: { color: gridColor }
+            },
+            y: {
+              ticks: { color: textColor, maxTicksLimit: 5, font: { size: 11 } },
+              grid: { color: gridColor },
+              border: { display: false }
+            }
           }
         }
       });
     }
 
+    // Calculate Handler
     async function calculate() {
+      clearFieldError();
+      const params = validateInputs();
+      if (!params) return;
+
       const btn = document.getElementById("calcBtn");
-      const errBox = document.getElementById("errorBox");
-      errBox.classList.add("hidden");
-      btn.textContent = "Calculating...";
+      const spinner = document.getElementById("calcSpinner");
+      const btnText = document.getElementById("calcBtnText");
+
       btn.disabled = true;
+      spinner.classList.remove("hidden");
+      btnText.textContent = "Calculating...";
 
       try {
-        const ev = document.getElementById("ev").value;
-        const soc = document.getElementById("soc").value;
-        const trip = document.getElementById("trip").value;
-
-        let url = `${LAMBDA_URL}?ev=${ev}&lat=${selectedLoc.lat}&lon=${selectedLoc.lon}&soc=${soc}&trip=${trip}`;
-        if (ev === "custom") {
-          url += `&ratedKm=${document.getElementById("customRated").value}&chemistry=${document.getElementById("customChem").value}&isCar=${document.getElementById("customType").value}`;
+        let url = `${LAMBDA_URL}?ev=${encodeURIComponent(params.ev)}&lat=${params.lat}&lon=${params.lon}&soc=${params.soc}&trip=${params.trip}`;
+        if (params.ev === "custom") {
+          url += `&ratedKm=${params.ratedKm}&chemistry=${params.chemistry}&isCar=${params.isCar}`;
         }
 
         const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
         const data = await res.json();
         lastData = data;
 
-        document.getElementById("results").classList.remove("hidden");
+        const resultsEl = document.getElementById("results");
+        resultsEl.classList.remove("hidden");
+        resultsEl.classList.remove("reveal-enter");
+        void resultsEl.offsetWidth;
+        resultsEl.classList.add("reveal-enter");
+
+        // Update top-right temp pill with exact Lambda reading
         document.getElementById("tempBadge").textContent = `${data.currentTemp}°C`;
         document.getElementById("activeCityBadge").textContent = selectedLoc.label;
+        document.getElementById("liveTempDot").className = "w-2 h-2 rounded-full bg-sky-500 shrink-0";
+
+        // KPI values
         document.getElementById("ratedKm").textContent = `${data.ratedAvailableKm} km`;
         document.getElementById("winterKm").textContent = `${data.winterRangeKm} km`;
         document.getElementById("lossNote").textContent =
-          data.lossKm > 0 ? `−${data.lossKm} km due to cold weather` : "No cold-weather drop right now";
+          data.lossKm > 0 ? `−${data.lossKm} km from cold weather` : "No cold-weather drop right now";
 
+        // Dynamic Trip Status Card
         const statusCard = document.getElementById("statusCard");
         const statusBadge = document.getElementById("statusBadge");
-        statusBadge.textContent = data.status;
+        const statusSub = document.getElementById("statusSub");
+        const bufferKm = Math.round(data.winterRangeKm - params.trip);
 
+        statusBadge.textContent = data.status;
         if (data.status === "Safe") {
-          statusCard.className = "p-5 rounded-2xl border-2 border-emerald-400/70 bg-emerald-500/10 flex flex-col justify-center items-center transition shadow-md shadow-emerald-500/10";
-          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-emerald-500 text-white";
+          statusCard.className = "sm:order-3 surface-card tone-emerald rounded-2xl p-4 flex flex-col justify-between gap-2";
+          statusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap bg-emerald-500/15 text-emerald-700 dark:text-emerald-400";
+          statusSub.textContent = `${bufferKm >= 0 ? "+" : ""}${bufferKm} km spare`;
         } else if (data.status === "Tight") {
-          statusCard.className = "p-5 rounded-2xl border-2 border-amber-400/80 bg-amber-500/15 flex flex-col justify-center items-center transition shadow-md shadow-amber-500/10";
-          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-amber-500 text-slate-950";
+          statusCard.className = "sm:order-3 surface-card tone-amber rounded-2xl p-4 flex flex-col justify-between gap-2";
+          statusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap bg-amber-500/15 text-amber-800 dark:text-amber-300";
+          statusSub.textContent = `${bufferKm >= 0 ? "+" : ""}${bufferKm} km margin`;
         } else {
-          statusCard.className = "p-5 rounded-2xl border-2 border-rose-500/80 bg-rose-500/15 flex flex-col justify-center items-center transition shadow-md shadow-rose-500/10";
-          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-rose-600 text-white";
+          statusCard.className = "sm:order-3 surface-card tone-rose rounded-2xl p-4 flex flex-col justify-between gap-2";
+          statusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap bg-rose-500/15 text-rose-700 dark:text-rose-400";
+          statusSub.textContent = `${Math.abs(bufferKm)} km short`;
         }
 
+        // Smart Departure Card
         const extraKm = data.bestHour.rangeKm - data.winterRangeKm;
-        document.getElementById("bestTime").textContent = `${data.bestHour.time} (${data.bestHour.tempC}°C)`;
+        document.getElementById("bestTime").textContent = `${data.bestHour.time} · ${data.bestHour.tempC}°C`;
         document.getElementById("bestExplain").textContent =
-          `Your battery will be warmest around ${data.bestHour.time}, giving you an estimated ${data.bestHour.rangeKm} km of real range.`;
+          `Warmest window gives you around ${data.bestHour.rangeKm} km of real range.`;
         document.getElementById("bestGainBadge").textContent =
-          extraKm > 0 ? `+${extraKm} km vs. leaving now` : "Now is already peak warmth";
-
+          extraKm > 0 ? `+${extraKm} km vs. now` : "Now is peak warmth";
         document.getElementById("tipText").textContent = data.tip;
+
         renderChart(data);
+
+        // Smooth scroll results into view on mobile
+        if (window.innerWidth < 640) {
+          resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       } catch (err) {
-        errBox.textContent = `Could not reach Lambda: ${err.message}.`;
-        errBox.classList.remove("hidden");
+        showError(`Could not reach Lambda: ${err.message}.`);
       } finally {
-        btn.textContent = "Calculate Winter Range";
         btn.disabled = false;
+        spinner.classList.add("hidden");
+        btnText.textContent = "Calculate Winter Range";
       }
     }
   </script>
