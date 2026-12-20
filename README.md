@@ -4,7 +4,7 @@
 
 ## Problem
 
-Cold temperatures reduce lithium-ion EV range during Indian winters due to slower battery chemistry and cabin-heating demand. Dashboard ratings assume ideal ambient temperatures and don't reflect live local weather or battery chemistry.
+Cold temperatures can reduce lithium-ion EV range during Indian winters due to slower battery chemistry and cabin-heating demand. Dashboard ratings assume ideal ambient temperatures and don't reflect live local weather or battery chemistry.
 
 ## Solution
 
