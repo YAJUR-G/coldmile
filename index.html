@@ -23,37 +23,39 @@
     :root {
       --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-      --bg: #f6f8fb;
+      --bg: #f4f6f9;
       --surface: #ffffff;
-      --surface-subtle: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
+      --surface-subtle: #eef2f6;
+      --border: #dde3ec;
+      --border-strong: #c5cedb;
       --text: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
-      --accent-soft: #e0f2fe;
-      --accent-text: #0369a1;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: rgba(29, 78, 216, 0.10);
+      --accent-text: #1d4ed8;
+      --loss-text: #e11d48;
       --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
       --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     html.dark {
-      --bg: #0b0f14;
-      --surface: #121821;
-      --surface-subtle: #18202c;
-      --border: #222c3a;
-      --border-strong: #2e3b4e;
-      --text: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent: #0ea5e9;
-      --accent-hover: #38bdf8;
-      --accent-soft: rgba(14, 165, 233, 0.14);
-      --accent-text: #38bdf8;
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25);
-      --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+      --bg: #0b0e11;
+      --surface: #13181f;
+      --surface-subtle: #1a212b;
+      --border: #242d38;
+      --border-strong: #323e4d;
+      --text: #f4f7fa;
+      --text-secondary: #97a5b7;
+      --text-muted: #68778b;
+      --accent: #1d4ed8;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(29, 78, 216, 0.22);
+      --accent-text: #60a5fa;
+      --loss-text: #fb7185;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.28);
+      --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
     * {
@@ -74,10 +76,11 @@
       box-shadow: var(--shadow-card);
     }
 
-    .surface-card.tone-sky { border-color: rgba(14, 165, 233, 0.5); }
+    .surface-card.tone-sky { border-color: rgba(29, 78, 216, 0.55); }
+    html.dark .surface-card.tone-sky { border-color: rgba(96, 165, 250, 0.45); }
     .surface-card.tone-amber { border-color: rgba(245, 158, 11, 0.45); }
     .surface-card.tone-emerald { border-color: rgba(16, 185, 129, 0.45); }
-    .surface-card.tone-rose { border-color: rgba(244, 63, 94, 0.5); }
+    .surface-card.tone-rose { border-color: rgba(225, 29, 72, 0.55); }
 
     .surface-subtle {
       background-color: var(--surface-subtle);
@@ -246,13 +249,13 @@
     <!-- 1. Compact Single-Row Header -->
     <header class="flex items-center justify-between gap-2 min-h-[44px]">
       <a href="#" onclick="event.preventDefault()" class="flex items-center gap-2 shrink-0 whitespace-nowrap select-none">
-        <span class="w-7 h-7 rounded-lg flex items-center justify-center border border-[var(--border)] bg-[var(--surface)]" aria-hidden="true">
-          <svg class="w-4 h-4 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/>
+        <span class="w-5 h-5 rounded-md flex items-center justify-center bg-[#1D4ED8] text-white shrink-0" aria-hidden="true">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H13V2z"/>
           </svg>
         </span>
         <span class="text-[17px] font-extrabold tracking-tight leading-none">
-          COLD<span class="text-sky-600 dark:text-sky-400">MILE</span>
+          COLD<span class="text-[var(--accent-text)]">MILE</span>
         </span>
       </a>
 
@@ -322,10 +325,10 @@
 
           <button id="gpsBtn" type="button" onclick="useCurrentLocation()"
             class="min-h-[44px] px-3.5 rounded-xl surface-subtle hover:border-[var(--border-strong)] text-[13.5px] font-semibold text-[var(--text)] flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-[0.98] transition-transform duration-150 ease-out">
-            <svg id="gpsIcon" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="gpsIcon" class="w-4 h-4 text-[var(--accent-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
             </svg>
-            <svg id="gpsSpinner" class="hidden w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 spinner" viewBox="0 0 24 24" fill="none">
+            <svg id="gpsSpinner" class="hidden w-4 h-4 text-[var(--accent-text)] shrink-0 spinner" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
               <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
             </svg>
@@ -396,7 +399,7 @@
         <div class="surface-subtle rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
             <label for="soc" class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Battery Charge</label>
-            <span id="socVal" class="text-[16px] font-bold tabular-nums text-sky-600 dark:text-sky-400">80%</span>
+            <span id="socVal" class="text-[16px] font-bold tabular-nums text-[var(--accent-text)]">80%</span>
           </div>
           <div class="flex items-center min-h-[32px]">
             <input id="soc" type="range" min="10" max="100" step="1" value="80" class="cm-range" />
@@ -430,7 +433,7 @@
 
       <!-- Primary CTA -->
       <button id="calcBtn" type="button" onclick="calculate()"
-        class="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[15px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform duration-150 ease-out">
+        class="w-full min-h-[48px] rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] dark:hover:bg-[#2563EB] text-white text-[15px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform duration-150 ease-out">
         <svg id="calcSpinner" class="hidden w-4 h-4 spinner" viewBox="0 0 24 24" fill="none">
           <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.5"/>
           <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
@@ -445,9 +448,9 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <!-- ColdMile Real Range (Primary KPI, full width on mobile) -->
         <div class="col-span-2 sm:col-span-1 sm:order-2 surface-card tone-sky rounded-2xl p-4 flex flex-col justify-between gap-1">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">ColdMile Real Range</p>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">ColdMile Real Range</p>
           <p id="winterKm" class="text-[32px] font-extrabold tracking-tight leading-none tabular-nums">--</p>
-          <p id="lossNote" class="text-[12px] text-[var(--text-secondary)] tabular-nums"></p>
+          <p id="lossNote" class="text-[12px] font-medium tabular-nums text-[var(--text-secondary)]"></p>
         </div>
 
         <!-- Rated Available -->
@@ -554,7 +557,7 @@
       <div id="evCustomSheetPanel" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
         <p class="text-[13.5px] text-[var(--text-secondary)]">Enter your EV's specifications to model its winter range.</p>
         <button type="button" onclick="pickCustomFromSheet()"
-          class="w-full min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[15px] font-semibold active:scale-[0.98] transition-transform duration-150 ease-out">
+          class="w-full min-h-[48px] rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] dark:hover:bg-[#2563EB] text-white text-[15px] font-semibold active:scale-[0.98] transition-transform duration-150 ease-out">
           Use Custom EV
         </button>
       </div>
@@ -656,12 +659,12 @@
       document.querySelectorAll(".chem-opt").forEach(btn => {
         const active = btn.dataset.chem === customChem;
         btn.className = "chem-opt rounded-md text-[13px] font-semibold transition-colors " +
-          (active ? "bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
+          (active ? "bg-[#1D4ED8] text-white" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
       });
       document.querySelectorAll(".vtype-opt").forEach(btn => {
         const active = btn.dataset.vtype === customType;
         btn.className = "vtype-opt rounded-md text-[12px] font-semibold whitespace-nowrap transition-colors " +
-          (active ? "bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
+          (active ? "bg-[#1D4ED8] text-white" : "text-[var(--text-secondary)] hover:text-[var(--text)]");
       });
     }
 
@@ -742,7 +745,7 @@
         const active = btn.dataset.tab === tab;
         btn.setAttribute("aria-selected", active ? "true" : "false");
         btn.className = "ev-tab flex-1 min-h-[38px] px-3 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors " +
-          (active ? "bg-[var(--surface)] text-[var(--text)] shadow-sm border border-[var(--border)]" : "text-[var(--text-secondary)] hover:text-[var(--text)] border border-transparent");
+          (active ? "bg-[#1D4ED8] text-white shadow-sm border border-[#1D4ED8]" : "text-[var(--text-secondary)] hover:text-[var(--text)] border border-transparent");
       });
 
       const listEl = document.getElementById("evListContainer");
@@ -786,7 +789,7 @@
               <span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]">${ev.chem}</span>
               <span class="text-[13px] font-medium tabular-nums text-[var(--text-secondary)] w-[58px] text-right">${ev.approx ? "~" : ""}${ev.km} km</span>
               <span class="w-4 h-4 flex items-center justify-center shrink-0">
-                ${isSelected ? `<svg class="w-4 h-4 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                ${isSelected ? `<svg class="w-4 h-4 text-[var(--accent-text)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
               </span>
             </span>
           </button>`;
@@ -935,18 +938,47 @@
       setLocNote("");
 
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
           const lat = Number(pos.coords.latitude.toFixed(4));
           const lon = Number(pos.coords.longitude.toFixed(4));
-          selectedLoc = { lat, lon, label: "GPS" };
+          const coordFallback = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
 
-          document.getElementById("citySearch").value = "";
-          document.getElementById("clearCityBtn").classList.add("hidden");
           document.getElementById("cityResults").classList.add("hidden");
 
-          setLocationReady("GPS");
-          setLocNote(`Location locked (${lat.toFixed(2)}, ${lon.toFixed(2)}). Tap Calculate when ready.`);
-          refreshLiveTemp(lat, lon);
+          let shortName = "GPS";
+          let fullLabel = coordFallback;
+
+          // Fetch live temp and reverse-geocode city name in parallel
+          const tempPromise = refreshLiveTemp(lat, lon);
+          try {
+            const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+            if (geoRes.ok) {
+              const geo = await geoRes.json();
+              const city = geo.city || geo.locality || geo.principalSubdivision || "";
+              const state = geo.principalSubdivision || "";
+              if (city) {
+                shortName = city;
+                fullLabel = state && state !== city ? `${city}, ${state}` : city;
+              }
+            }
+          } catch {
+            // Keep rounded coordinate fallback if reverse geocode fails
+          }
+
+          await tempPromise;
+
+          selectedLoc = { lat, lon, label: shortName };
+          if (shortName !== "GPS") {
+            document.getElementById("citySearch").value = fullLabel;
+            document.getElementById("clearCityBtn").classList.remove("hidden");
+            setLocationReady(shortName);
+            setLocNote(`GPS confirmed: ${fullLabel}`);
+          } else {
+            document.getElementById("citySearch").value = "";
+            document.getElementById("clearCityBtn").classList.add("hidden");
+            setLocationReady(coordFallback);
+            setLocNote(`GPS confirmed: ${coordFallback}`);
+          }
 
           btn.disabled = false;
           spinner.classList.add("hidden");
@@ -1052,10 +1084,10 @@
     // Chart.js Renderer
     function renderChart(data) {
       const isDark = document.documentElement.classList.contains("dark");
-      const textColor = isDark ? "#94a3b8" : "#64748b";
-      const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.06)";
-      const stroke = isDark ? "#38bdf8" : "#0284c7";
-      const fill = isDark ? "rgba(56, 189, 248, 0.12)" : "rgba(2, 132, 199, 0.09)";
+      const textColor = isDark ? "#97a5b7" : "#64748b";
+      const gridColor = isDark ? "rgba(151, 165, 183, 0.12)" : "rgba(15, 23, 42, 0.06)";
+      const stroke = isDark ? "#3b82f6" : "#1d4ed8";
+      const fill = isDark ? "rgba(59, 130, 246, 0.14)" : "rgba(29, 78, 216, 0.09)";
 
       const ctx = document.getElementById("rangeChart").getContext("2d");
       if (chart) chart.destroy();
@@ -1149,13 +1181,17 @@
         // Update top-right temp pill with exact Lambda reading
         document.getElementById("tempBadge").textContent = `${data.currentTemp}°C`;
         document.getElementById("activeCityBadge").textContent = selectedLoc.label;
-        document.getElementById("liveTempDot").className = "w-2 h-2 rounded-full bg-sky-500 shrink-0";
+        document.getElementById("liveTempDot").className = "w-2 h-2 rounded-full bg-[#1D4ED8] dark:bg-[#60A5FA] shrink-0";
 
         // KPI values
         document.getElementById("ratedKm").textContent = `${data.ratedAvailableKm} km`;
         document.getElementById("winterKm").textContent = `${data.winterRangeKm} km`;
-        document.getElementById("lossNote").textContent =
-          data.lossKm > 0 ? `−${data.lossKm} km from cold weather` : "No cold-weather drop right now";
+        const lossNoteEl = document.getElementById("lossNote");
+        if (data.lossKm > 0) {
+          lossNoteEl.innerHTML = `<span style="color: var(--loss-text)">−${data.lossKm} km</span> from cold weather`;
+        } else {
+          lossNoteEl.textContent = "No cold-weather drop right now";
+        }
 
         // Dynamic Trip Status Card
         const statusCard = document.getElementById("statusCard");
@@ -1174,7 +1210,7 @@
           statusSub.textContent = `${bufferKm >= 0 ? "+" : ""}${bufferKm} km margin`;
         } else {
           statusCard.className = "sm:order-3 surface-card tone-rose rounded-2xl p-4 flex flex-col justify-between gap-2";
-          statusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap bg-rose-500/15 text-rose-700 dark:text-rose-400";
+          statusBadge.className = "inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-bold whitespace-nowrap bg-[#E11D48]/15 text-[#E11D48] dark:text-[#FB7185]";
           statusSub.textContent = `${Math.abs(bufferKm)} km short`;
         }
 
