@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColdMile — Winter EV Range Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background: radial-gradient(circle at top left, #102a43 0%, #0b1622 45%, #071018 100%);
+      color: #f1f5f9;
+    }
+    html:not(.dark) body {
+      background: linear-gradient(180deg, #e0f2fe 0%, #eff8ff 45%, #f0f9f8 100%);
+      color: #0c2438;
+    }
+    .glass-card {
+      backdrop-filter: blur(12px);
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    html.dark .glass-card {
+      background: rgba(18, 32, 47, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+    html:not(.dark) .glass-card {
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid #c5dff0;
+      box-shadow: 0 8px 28px rgba(12, 36, 56, 0.07);
+    }
+    .pixel-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .pixel-art {
+      shape-rendering: crispEdges;
+      position: absolute;
+      opacity: 0.16;
+      filter: drop-shadow(0 4px 10px rgba(14, 165, 233, 0.12));
+    }
+    html:not(.dark) .pixel-art {
+      opacity: 0.20;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 relative">
+
+  <!-- Crisp Pixel Art EV Background (outer margins on wide screens) -->
+  <div class="pixel-layer hidden xl:block" aria-hidden="true">
+
+    <!-- Detailed Pixel EV Sedan (top-left margin) -->
+    <svg class="pixel-art w-36 top-20 left-4" viewBox="0 0 36 16" fill="none">
+      <!-- Body roof & pillars -->
+      <rect x="9" y="2" width="16" height="2" fill="#0284c7"/>
+      <rect x="7" y="4" width="20" height="3" fill="#0ea5e9"/>
+      <!-- Windows -->
+      <rect x="10" y="4" width="6" height="3" fill="#bae6fd"/>
+      <rect x="17" y="4" width="7" height="3" fill="#bae6fd"/>
+      <!-- Main chassis -->
+      <rect x="2" y="7" width="32" height="5" fill="#0d9488"/>
+      <rect x="2" y="7" width="32" height="1" fill="#38bdf8"/>
+      <rect x="1" y="9" width="2" height="3" fill="#334155"/>
+      <rect x="33" y="9" width="2" height="3" fill="#334155"/>
+      <!-- Headlight & Taillight -->
+      <rect x="31" y="8" width="3" height="2" fill="#fef08a"/>
+      <rect x="2" y="8" width="2" height="2" fill="#f43f5e"/>
+      <!-- Wheels -->
+      <rect x="6" y="10" width="6" height="5" fill="#0f172a"/>
+      <rect x="8" y="12" width="2" height="2" fill="#94a3b8"/>
+      <rect x="24" y="10" width="6" height="5" fill="#0f172a"/>
+      <rect x="26" y="12" width="2" height="2" fill="#94a3b8"/>
+    </svg>
+
+    <!-- Detailed Pixel EV Motorcycle (mid-right margin) -->
+    <svg class="pixel-art w-36 top-1/2 -translate-y-1/2 right-4" viewBox="0 0 32 18" fill="none">
+      <!-- Handlebars & Headlight -->
+      <rect x="20" y="2" width="3" height="1" fill="#334155"/>
+      <rect x="21" y="3" width="2" height="4" fill="#0284c7"/>
+      <rect x="24" y="5" width="3" height="2" fill="#fef08a"/>
+      <!-- Fairing & Tank -->
+      <rect x="13" y="5" width="9" height="4" fill="#0ea5e9"/>
+      <rect x="16" y="6" width="4" height="1" fill="#bae6fd"/>
+      <!-- Seat & Tail -->
+      <rect x="6" y="6" width="8" height="2" fill="#1e293b"/>
+      <rect x="3" y="5" width="4" height="2" fill="#0d9488"/>
+      <rect x="2" y="5" width="1" height="2" fill="#f43f5e"/>
+      <!-- Battery Pack Frame -->
+      <rect x="10" y="8" width="11" height="4" fill="#0f766e"/>
+      <rect x="12" y="9" width="2" height="2" fill="#38bdf8"/>
+      <rect x="15" y="9" width="2" height="2" fill="#38bdf8"/>
+      <!-- Wheels -->
+      <rect x="3" y="10" width="6" height="6" fill="#0f172a"/>
+      <rect x="5" y="12" width="2" height="2" fill="#94a3b8"/>
+      <rect x="22" y="10" width="6" height="6" fill="#0f172a"/>
+      <rect x="24" y="12" width="2" height="2" fill="#94a3b8"/>
+    </svg>
+
+    <!-- Detailed Pixel EV Scooter (bottom-left margin) -->
+    <svg class="pixel-art w-32 bottom-14 left-6" viewBox="0 0 28 18" fill="none">
+      <!-- Handlebar & Stem -->
+      <rect x="17" y="2" width="4" height="2" fill="#1e293b"/>
+      <rect x="19" y="4" width="2" height="6" fill="#0284c7"/>
+      <rect x="21" y="5" width="2" height="2" fill="#fef08a"/>
+      <!-- Front apron -->
+      <rect x="17" y="6" width="5" height="6" fill="#0ea5e9"/>
+      <!-- Seat & Rear body -->
+      <rect x="4" y="8" width="9" height="2" fill="#1e293b"/>
+      <rect x="3" y="10" width="10" height="3" fill="#0d9488"/>
+      <rect x="2" y="10" width="1" height="2" fill="#f43f5e"/>
+      <!-- Floorboard -->
+      <rect x="12" y="11" width="7" height="2" fill="#334155"/>
+      <!-- Wheels -->
+      <rect x="4" y="12" width="5" height="5" fill="#0f172a"/>
+      <rect x="6" y="14" width="1" height="1" fill="#94a3b8"/>
+      <rect x="18" y="12" width="5" height="5" fill="#0f172a"/>
+      <rect x="20" y="14" width="1" height="1" fill="#94a3b8"/>
+    </svg>
+
+    <!-- Crisp Pixel Snowflake (top-right margin) -->
+    <svg class="pixel-art w-14 top-16 right-14" viewBox="0 0 11 11" fill="#38bdf8">
+      <rect x="5" y="0" width="1" height="11"/>
+      <rect x="0" y="5" width="11" height="1"/>
+      <rect x="2" y="2" width="1" height="1"/>
+      <rect x="8" y="2" width="1" height="1"/>
+      <rect x="2" y="8" width="1" height="1"/>
+      <rect x="8" y="8" width="1" height="1"/>
+      <rect x="3" y="3" width="1" height="1"/>
+      <rect x="7" y="3" width="1" height="1"/>
+      <rect x="3" y="7" width="1" height="1"/>
+      <rect x="7" y="7" width="1" height="1"/>
+    </svg>
+
+    <!-- Small Pixel EV Car (bottom-right margin) -->
+    <svg class="pixel-art w-36 bottom-12 right-4" viewBox="0 0 36 16" fill="none">
+      <rect x="9" y="2" width="16" height="2" fill="#0d9488"/>
+      <rect x="7" y="4" width="20" height="3" fill="#14b8a6"/>
+      <rect x="10" y="4" width="6" height="3" fill="#ccfbf1"/>
+      <rect x="17" y="4" width="7" height="3" fill="#ccfbf1"/>
+      <rect x="2" y="7" width="32" height="5" fill="#0284c7"/>
+      <rect x="2" y="7" width="32" height="1" fill="#7dd3fc"/>
+      <rect x="31" y="8" width="3" height="2" fill="#fef08a"/>
+      <rect x="2" y="8" width="2" height="2" fill="#f43f5e"/>
+      <rect x="6" y="10" width="6" height="5" fill="#0f172a"/>
+      <rect x="8" y="12" width="2" height="2" fill="#94a3b8"/>
+      <rect x="24" y="10" width="6" height="5" fill="#0f172a"/>
+      <rect x="26" y="12" width="2" height="2" fill="#94a3b8"/>
+    </svg>
+  </div>
+
+  <div class="max-w-4xl mx-auto space-y-6 relative z-10">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-[11px] font-semibold uppercase tracking-wider">Winter EV Planner</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">AWS Lambda + Live Weather</span>
+        </div>
+        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">
+          COLD<span class="bg-gradient-to-r from-sky-500 to-teal-500 bg-clip-text text-transparent">MILE</span>
+        </h1>
+        <p class="text-slate-600 dark:text-slate-400 text-sm">Know how winter cold changes your real EV range before you leave.</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="themeToggle" type="button" onclick="toggleTheme()"
+          class="glass-card px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400/60 transition">
+          Light Mode
+        </button>
+
+        <div class="glass-card px-4 py-2 rounded-2xl text-right">
+          <p class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Live Temp</p>
+          <p id="tempBadge" class="text-2xl font-bold text-sky-600 dark:text-sky-300">--°C</p>
+          <p id="activeCityBadge" class="text-[11px] text-slate-500 dark:text-slate-400">Select or detect city</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Control Card -->
+    <div class="glass-card rounded-2xl p-6 space-y-5">
+
+      <!-- Prominent Auto-Location Banner -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-sky-500/10 to-teal-500/10 border border-sky-500/25 rounded-xl p-3.5">
+        <div>
+          <p class="text-sm font-semibold text-sky-950 dark:text-sky-200">Get instant weather for where you are</p>
+          <p id="locNote" class="text-xs text-sky-800/80 dark:text-sky-300/80">Auto-detect uses your browser GPS for the most accurate winter range.</p>
+        </div>
+        <button type="button" onclick="useCurrentLocation()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white text-sm font-semibold transition shadow-sm shrink-0">
+          Auto-Detect My Location
+        </button>
+      </div>
+
+      <!-- Inputs Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- EV Model -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">EV Model</label>
+            <button type="button" onclick="selectCustomEv()"
+              class="px-2 py-0.5 rounded-md bg-amber-400/20 hover:bg-amber-400/35 text-amber-800 dark:text-amber-300 border border-amber-400/40 text-[11px] font-bold transition">
+              + Custom EV
+            </button>
+          </div>
+          <select id="ev" onchange="onEvChange()" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none">
+            <optgroup label="2-Wheelers (Scooters & Bikes)">
+              <option value="ola-s1-pro">Ola S1 Pro (NMC · 195 km)</option>
+              <option value="ola-s1-air">Ola S1 Air (NMC · 151 km)</option>
+              <option value="ola-s1-x">Ola S1 X+ (NMC · 151 km)</option>
+              <option value="ather-450x">Ather 450X (NMC · 150 km)</option>
+              <option value="ather-450s">Ather 450S (NMC · 115 km)</option>
+              <option value="ather-rizta">Ather Rizta Z (NMC · 159 km)</option>
+              <option value="tvs-iqube">TVS iQube S (NMC · 100 km)</option>
+              <option value="tvs-iqube-st">TVS iQube ST (NMC · 150 km)</option>
+              <option value="bajaj-chetak">Bajaj Chetak 3201 (NMC · 136 km)</option>
+              <option value="vida-v1-pro">Hero Vida V1 Pro (NMC · 165 km)</option>
+              <option value="river-indie">River Indie (NMC · 120 km)</option>
+              <option value="ultraviolette">Ultraviolette F77 Mach 2 (NMC · 323 km)</option>
+            </optgroup>
+            <optgroup label="4-Wheelers (Hatchbacks & Compacts)">
+              <option value="mg-comet" selected>MG Comet EV (LFP · 230 km)</option>
+              <option value="tiago-ev">Tata Tiago EV LR (LFP · 315 km)</option>
+              <option value="tigor-ev">Tata Tigor EV (LFP · 315 km)</option>
+              <option value="ec3">Citroen eC3 (LFP · 320 km)</option>
+              <option value="punch-ev">Tata Punch EV LR (LFP · 421 km)</option>
+            </optgroup>
+            <optgroup label="4-Wheelers (SUVs & Sedans)">
+              <option value="nexon-ev">Tata Nexon EV LR (LFP · 465 km)</option>
+              <option value="curvv-ev">Tata Curvv EV (LFP · 502 km)</option>
+              <option value="sierra-ev">Tata Sierra EV (LFP · ~500 km)</option>
+              <option value="harrier-ev">Tata Harrier EV (LFP · ~500 km)</option>
+              <option value="mg-windsor">MG Windsor EV (LFP · 332 km)</option>
+              <option value="mg-zs-ev">MG ZS EV (NMC · 461 km)</option>
+              <option value="e-vitara">Maruti Suzuki e Vitara (LFP · ~500 km)</option>
+              <option value="creta-ev">Hyundai Creta Electric (NMC · 510 km)</option>
+              <option value="xuv400">Mahindra XUV400 Pro (NMC · 456 km)</option>
+              <option value="be-6">Mahindra BE 6 (LFP · 535 km)</option>
+              <option value="xev-9e">Mahindra XEV 9e (LFP · 542 km)</option>
+              <option value="byd-atto3">BYD Atto 3 (LFP · 521 km)</option>
+              <option value="byd-seal">BYD Seal (LFP · 650 km)</option>
+              <option value="ioniq-5">Hyundai Ioniq 5 (NMC · 631 km)</option>
+              <option value="kia-ev6">Kia EV6 (NMC · 663 km)</option>
+            </optgroup>
+            <option value="custom">★ Other / Custom EV (Enter Specs)</option>
+          </select>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+            <strong>NMC</strong> (lighter, milder cold loss) vs. <strong>LFP</strong> (durable, slightly higher cold loss).
+          </p>
+        </div>
+
+        <!-- Live City Search -->
+        <div class="relative">
+          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">Search Any City in India</label>
+          <input id="citySearch" type="text" placeholder="Type e.g. Kanpur, Shimla, Kochi, Jaipur..." autocomplete="off"
+            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none" />
+          <div id="cityResults" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- Highlighted Custom EV fields -->
+        <div id="customEvBox" class="hidden md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 bg-amber-50/70 dark:bg-amber-950/25 p-4 rounded-xl border-2 border-dashed border-amber-400/60">
+          <div>
+            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Rated Range (km)</label>
+            <input id="customRated" type="number" value="250" min="30" max="1000" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Battery Chemistry</label>
+            <select id="customChem" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100">
+              <option value="LFP">LFP</option>
+              <option value="NMC">NMC</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 block mb-1">Vehicle Type</label>
+            <select id="customType" class="w-full bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-600/50 rounded-lg p-2 text-sm dark:text-slate-100">
+              <option value="true">4-Wheeler (Cabin heater ON)</option>
+              <option value="false">4-Wheeler (Heater OFF / no heater)</option>
+              <option value="false">2-Wheeler (Scooter / Bike)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Battery Charge -->
+        <div>
+          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">
+            Battery Charge: <span id="socVal" class="text-sky-600 dark:text-sky-300 font-bold">80%</span>
+          </label>
+          <input id="soc" type="range" min="10" max="100" value="80" class="w-full accent-sky-500 mt-1" />
+        </div>
+
+        <!-- Trip Distance -->
+        <div>
+          <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">Planned Trip Distance (km)</label>
+          <input id="trip" type="number" value="40" min="1" max="600" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-sm text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none" />
+        </div>
+      </div>
+
+      <button id="calcBtn" onclick="calculate()" class="w-full bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-semibold py-3 rounded-xl transition shadow-md">
+        Calculate Winter Range
+      </button>
+
+      <p id="errorBox" class="hidden text-sm text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 rounded-lg p-3"></p>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center items-stretch">
+        <!-- Rated Available -->
+        <div class="glass-card p-5 rounded-2xl flex flex-col justify-center">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Rated Available</p>
+          <p id="ratedKm" class="text-3xl font-extrabold text-slate-700 dark:text-slate-200 mt-1">--</p>
+        </div>
+
+        <!-- Highlighted ColdMile Real Range -->
+        <div class="p-5 rounded-2xl border-2 border-sky-400/80 bg-gradient-to-br from-sky-500/15 via-teal-500/10 to-sky-500/5 shadow-lg shadow-sky-500/10 flex flex-col justify-center">
+          <p class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">ColdMile Real Range</p>
+          <p id="winterKm" class="text-4xl font-extrabold text-sky-700 dark:text-sky-200 mt-1">--</p>
+          <p id="lossNote" class="text-[11px] font-medium text-sky-800/75 dark:text-sky-300/80 mt-1"></p>
+        </div>
+
+        <!-- Dynamic High-Contrast Trip Status -->
+        <div id="statusCard" class="p-5 rounded-2xl border-2 flex flex-col justify-center items-center transition">
+          <p class="text-xs font-bold uppercase tracking-wider opacity-80">Trip Status</p>
+          <span id="statusBadge" class="mt-2 px-4 py-1 rounded-full text-xl font-extrabold tracking-tight">--</span>
+        </div>
+      </div>
+
+      <div class="glass-card p-5 rounded-2xl">
+        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">24-Hour Temperature vs. Estimated Range</h2>
+        <canvas id="rangeChart" height="85"></canvas>
+      </div>
+
+      <!-- Prominent Best Window & Tips Card -->
+      <div class="rounded-2xl border-2 border-amber-400/70 bg-amber-50 dark:bg-amber-950/35 p-5 shadow-md space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-900 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+            Smart Departure Suggestion
+          </span>
+          <span id="bestGainBadge" class="text-xs font-bold text-emerald-700 dark:text-emerald-300"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-amber-800/80 dark:text-amber-300/80">Best Time to Leave Today</p>
+            <p id="bestTime" class="text-2xl font-extrabold text-amber-950 dark:text-amber-100 mt-0.5">--</p>
+            <p id="bestExplain" class="text-xs text-amber-900/80 dark:text-amber-200/80 mt-1"></p>
+          </div>
+
+          <div class="bg-white/75 dark:bg-slate-900/60 border border-amber-300/60 dark:border-amber-500/30 rounded-xl p-3.5">
+            <p class="text-xs font-bold uppercase tracking-wide text-amber-900 dark:text-amber-300 mb-1">What You Should Do</p>
+            <p id="tipText" class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const LAMBDA_URL = "https://v7ofuzha27ixcp4lirwyclwdey0jgvht.lambda-url.ap-south-1.on.aws/";
+    let chart;
+    let lastData = null;
+    let selectedLoc = { lat: 26.4499, lon: 80.3319, label: "Kanpur, UP" };
+    let searchTimer;
+
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      if (mode === "light") {
+        html.classList.remove("dark");
+        btn.textContent = "Dark Mode";
+      } else {
+        html.classList.add("dark");
+        btn.textContent = "Light Mode";
+      }
+      localStorage.setItem("coldmile-theme", mode);
+      if (lastData) renderChart(lastData);
+    }
+
+    function toggleTheme() {
+      applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+    }
+
+    applyTheme(localStorage.getItem("coldmile-theme") || "dark");
+
+    document.getElementById("soc").addEventListener("input", (e) => {
+      document.getElementById("socVal").textContent = e.target.value + "%";
+    });
+
+    function selectCustomEv() {
+      document.getElementById("ev").value = "custom";
+      document.getElementById("customEvBox").classList.remove("hidden");
+      document.getElementById("customRated").focus();
+    }
+
+    function onEvChange() {
+      const isCustom = document.getElementById("ev").value === "custom";
+      document.getElementById("customEvBox").classList.toggle("hidden", !isCustom);
+      if (!isCustom) calculate();
+    }
+
+    document.getElementById("citySearch").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      const q = e.target.value.trim();
+      const box = document.getElementById("cityResults");
+      if (q.length < 2) { box.classList.add("hidden"); return; }
+
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&countryCode=IN`);
+          const data = await res.json();
+          const list = data.results || [];
+          if (!list.length) {
+            box.innerHTML = `<div class="p-3 text-xs text-slate-500">No matching Indian city found.</div>`;
+          } else {
+            box.innerHTML = list.map(c => {
+              const label = `${c.name}${c.admin1 ? ", " + c.admin1 : ""}`;
+              return `<button type="button" onclick="pickCity(${c.latitude}, ${c.longitude}, '${label.replace(/'/g, "\\'")}')"
+                class="w-full text-left px-3.5 py-2.5 text-sm hover:bg-sky-500/10 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                <span class="font-medium text-slate-800 dark:text-slate-100">${c.name}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">${c.admin1 ? " · " + c.admin1 : ""}</span>
+              </button>`;
+            }).join("");
+          }
+          box.classList.remove("hidden");
+        } catch {
+          box.classList.add("hidden");
+        }
+      }, 280);
+    });
+
+    function pickCity(lat, lon, label) {
+      selectedLoc = { lat, lon, label };
+      document.getElementById("citySearch").value = label;
+      document.getElementById("cityResults").classList.add("hidden");
+      document.getElementById("activeCityBadge").textContent = label;
+      document.getElementById("locNote").textContent = "Auto-detect uses your browser GPS for the most accurate winter range.";
+      calculate();
+    }
+
+    function useCurrentLocation() {
+      const note = document.getElementById("locNote");
+      if (!navigator.geolocation) {
+        note.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+      note.textContent = "Detecting your exact coordinates...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          selectedLoc = {
+            lat: Number(pos.coords.latitude.toFixed(4)),
+            lon: Number(pos.coords.longitude.toFixed(4)),
+            label: `GPS (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`
+          };
+          document.getElementById("citySearch").value = "";
+          document.getElementById("activeCityBadge").textContent = selectedLoc.label;
+          note.textContent = "Using your live GPS location for accurate weather.";
+          calculate();
+        },
+        () => {
+          note.textContent = "Location permission blocked. Search your city below instead.";
+        }
+      );
+    }
+
+    function renderChart(data) {
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#334155";
+      const gridColor = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+
+      const ctx = document.getElementById("rangeChart").getContext("2d");
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: data.hourly.map(h => h.time),
+          datasets: [{
+            label: "Estimated Range (km)",
+            data: data.hourly.map(h => h.rangeKm),
+            borderColor: isDark ? "#38bdf8" : "#0284c7",
+            backgroundColor: isDark ? "rgba(56, 189, 248, 0.15)" : "rgba(2, 132, 199, 0.12)",
+            fill: true,
+            tension: 0.35
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    async function calculate() {
+      const btn = document.getElementById("calcBtn");
+      const errBox = document.getElementById("errorBox");
+      errBox.classList.add("hidden");
+      btn.textContent = "Calculating...";
+      btn.disabled = true;
+
+      try {
+        const ev = document.getElementById("ev").value;
+        const soc = document.getElementById("soc").value;
+        const trip = document.getElementById("trip").value;
+
+        let url = `${LAMBDA_URL}?ev=${ev}&lat=${selectedLoc.lat}&lon=${selectedLoc.lon}&soc=${soc}&trip=${trip}`;
+        if (ev === "custom") {
+          url += `&ratedKm=${document.getElementById("customRated").value}&chemistry=${document.getElementById("customChem").value}&isCar=${document.getElementById("customType").value}`;
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        lastData = data;
+
+        document.getElementById("results").classList.remove("hidden");
+        document.getElementById("tempBadge").textContent = `${data.currentTemp}°C`;
+        document.getElementById("activeCityBadge").textContent = selectedLoc.label;
+        document.getElementById("ratedKm").textContent = `${data.ratedAvailableKm} km`;
+        document.getElementById("winterKm").textContent = `${data.winterRangeKm} km`;
+        document.getElementById("lossNote").textContent =
+          data.lossKm > 0 ? `−${data.lossKm} km due to cold weather` : "No cold-weather drop right now";
+
+        const statusCard = document.getElementById("statusCard");
+        const statusBadge = document.getElementById("statusBadge");
+        statusBadge.textContent = data.status;
+
+        if (data.status === "Safe") {
+          statusCard.className = "p-5 rounded-2xl border-2 border-emerald-400/70 bg-emerald-500/10 flex flex-col justify-center items-center transition shadow-md shadow-emerald-500/10";
+          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-emerald-500 text-white";
+        } else if (data.status === "Tight") {
+          statusCard.className = "p-5 rounded-2xl border-2 border-amber-400/80 bg-amber-500/15 flex flex-col justify-center items-center transition shadow-md shadow-amber-500/10";
+          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-amber-500 text-slate-950";
+        } else {
+          statusCard.className = "p-5 rounded-2xl border-2 border-rose-500/80 bg-rose-500/15 flex flex-col justify-center items-center transition shadow-md shadow-rose-500/10";
+          statusBadge.className = "mt-2 px-4 py-1 rounded-full text-xl font-extrabold bg-rose-600 text-white";
+        }
+
+        const extraKm = data.bestHour.rangeKm - data.winterRangeKm;
+        document.getElementById("bestTime").textContent = `${data.bestHour.time} (${data.bestHour.tempC}°C)`;
+        document.getElementById("bestExplain").textContent =
+          `Your battery will be warmest around ${data.bestHour.time}, giving you an estimated ${data.bestHour.rangeKm} km of real range.`;
+        document.getElementById("bestGainBadge").textContent =
+          extraKm > 0 ? `+${extraKm} km vs. leaving now` : "Now is already peak warmth";
+
+        document.getElementById("tipText").textContent = data.tip;
+        renderChart(data);
+      } catch (err) {
+        errBox.textContent = `Could not reach Lambda: ${err.message}.`;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.textContent = "Calculate Winter Range";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
