@@ -1,0 +1,8 @@
+{
+  "name": "coldmile",
+  "deploy": {
+    "install": "echo 'No dependencies to install'",
+    "build": "echo 'Static HTML site ready'",
+    "output_directory": "."
+  }
+}
